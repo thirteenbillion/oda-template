@@ -1,0 +1,811 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/thirteenbillion/oda/blob/main/schema/run_record.v1.json",
+  "title": "run_record.json, version 1",
+  "description": "What every ODA run records. x-source names the job that supplies each field. Fields from stage and record are ODA's own. Fields from analyze are reported by the user's environment, so they are only as trustworthy as the user's dependencies. The record job writes the file and treats everything it received from analyze as data.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "run_record": {
+      "const": 1,
+      "x-source": "record",
+      "description": "Format version of this file."
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "x-source": "record",
+      "description": "When the record job wrote this file, in UTC."
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-source": "record",
+      "description": "Which run.",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "x-source": "record",
+          "description": "GitHub's run id."
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1,
+          "x-source": "record",
+          "description": "Re-run attempt, from 1."
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "x-source": "record",
+          "description": "Link to the run's page and logs."
+        },
+        "event": {
+          "type": "string",
+          "x-source": "record",
+          "description": "How it was started: GitHub's event name (workflow_dispatch, schedule, push)."
+        },
+        "triggered_by": {
+          "type": "string",
+          "x-source": "record",
+          "description": "The GitHub account that started it."
+        },
+        "workflow_ref": {
+          "type": "string",
+          "x-source": "record",
+          "description": "The workflow file and ref that ran."
+        }
+      },
+      "required": [
+        "id",
+        "attempt",
+        "url",
+        "event",
+        "triggered_by",
+        "workflow_ref"
+      ]
+    },
+    "repo": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-source": "record",
+      "description": "The user's project.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$",
+          "x-source": "record",
+          "description": "owner/repo."
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$",
+          "x-source": "record",
+          "description": "The exact commit of the code that ran."
+        },
+        "ref": {
+          "type": "string",
+          "x-source": "record",
+          "description": "The branch or tag it ran from."
+        }
+      },
+      "required": [
+        "name",
+        "commit",
+        "ref"
+      ]
+    },
+    "oda": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-source": "record",
+      "description": "Which ODA ran it.",
+      "properties": {
+        "version": {
+          "type": "string",
+          "x-source": "record",
+          "description": "ODA's release (v1, v1.2) or beta for vendored copies."
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$",
+          "x-source": "record",
+          "description": "The commit of ODA's workflows."
+        }
+      },
+      "required": [
+        "version",
+        "commit"
+      ]
+    },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-source": "record",
+      "description": "Which settings.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "x-source": "record",
+          "description": "Profile name from oda.yml."
+        },
+        "config_path": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-source": "record",
+          "description": "The config file, or null for a profile with none."
+        },
+        "config_sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-source": "record",
+          "description": "SHA-256 of the config file."
+        },
+        "config_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-source": "record",
+          "description": "The config file, copied in full."
+        }
+      },
+      "required": [
+        "name",
+        "config_path",
+        "config_sha256",
+        "config_text"
+      ]
+    },
+    "dev": {
+      "type": "boolean",
+      "x-source": "record",
+      "description": "True when the run is marked exploratory."
+    },
+    "reproducibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-source": "record",
+      "description": "How reproducible the software was. Derived by record.",
+      "properties": {
+        "label": {
+          "enum": [
+            "locked",
+            "recorded",
+            "dev"
+          ],
+          "x-source": "record",
+          "description": "locked, recorded or dev."
+        },
+        "reason": {
+          "type": "string",
+          "x-source": "record",
+          "description": "Why this label, in a sentence."
+        },
+        "lockfile": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-source": "record",
+          "description": "The lockfile used, or null."
+        }
+      },
+      "required": [
+        "label",
+        "reason",
+        "lockfile"
+      ]
+    },
+    "runner": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "x-source": "analyze",
+      "description": "The machine, as analyze reported it.",
+      "properties": {
+        "image": {
+          "type": "string",
+          "x-source": "analyze",
+          "description": "Runner image, e.g. ubuntu-26.04."
+        },
+        "image_version": {
+          "type": "string",
+          "x-source": "analyze",
+          "description": "Runner image version."
+        },
+        "os": {
+          "type": "string",
+          "x-source": "analyze",
+          "description": "Operating system."
+        },
+        "arch": {
+          "type": "string",
+          "x-source": "analyze",
+          "description": "CPU architecture."
+        },
+        "python": {
+          "type": "string",
+          "x-source": "analyze",
+          "description": "Exact Python version."
+        }
+      },
+      "required": [
+        "image",
+        "image_version",
+        "os",
+        "arch",
+        "python"
+      ]
+    },
+    "packages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "x-source": "analyze",
+        "description": "One installed package.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "x-source": "analyze",
+            "description": "Distribution name."
+          },
+          "version": {
+            "type": "string",
+            "x-source": "analyze",
+            "description": "Installed version."
+          },
+          "source": {
+            "enum": [
+              "index",
+              "git",
+              "path",
+              "url"
+            ],
+            "x-source": "analyze",
+            "description": "Where it came from."
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "x-source": "analyze",
+            "description": "Git or URL source, else null."
+          },
+          "commit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "x-source": "analyze",
+            "description": "Git commit for a git source."
+          }
+        },
+        "required": [
+          "name",
+          "version",
+          "source",
+          "url",
+          "commit"
+        ]
+      },
+      "x-source": "analyze",
+      "description": "Every installed package, as analyze's environment reported it."
+    },
+    "private_libraries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "x-source": "stage",
+        "description": "One private library fetched by stage.",
+        "properties": {
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$",
+            "x-source": "stage",
+            "description": "owner/repo."
+          },
+          "commit": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$",
+            "x-source": "stage",
+            "description": "The locked commit stage fetched."
+          }
+        },
+        "required": [
+          "repo",
+          "commit"
+        ]
+      },
+      "x-source": "stage",
+      "description": "Private library source fetched by stage."
+    },
+    "code_repos": {
+      "type": "array",
+      "x-source": "stage",
+      "description": "Code repos (run.code_repos) fetched by stage.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "x-source": "stage",
+        "description": "One code repo fetched by stage.",
+        "properties": {
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$",
+            "x-source": "stage",
+            "description": "owner/repo."
+          },
+          "commit": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$",
+            "x-source": "stage",
+            "description": "The commit stage fetched."
+          },
+          "pinned": {
+            "type": "boolean",
+            "x-source": "stage",
+            "description": "True when oda.yml named this commit; false when it followed the repo's default branch."
+          }
+        },
+        "required": [
+          "repo",
+          "commit",
+          "pinned"
+        ]
+      }
+    },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-source": "stage",
+      "description": "What stage fetched. ODA never stores the data itself.",
+      "properties": {
+        "source": {
+          "enum": [
+            "drive",
+            "rclone",
+            "repo",
+            "none"
+          ],
+          "x-source": "stage",
+          "description": "data.source."
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0,
+          "x-source": "stage",
+          "description": "Number of files."
+        },
+        "total_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "x-source": "stage",
+          "description": "Their total size."
+        },
+        "expect_files": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-source": "stage",
+          "description": "The [min, max] checked, or null."
+        },
+        "manifest_sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-source": "stage",
+          "description": "SHA-256 of the sorted file list with hashes: one fingerprint for the whole input."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "x-source": "stage",
+            "description": "One file.",
+            "properties": {
+              "path": {
+                "type": "string",
+                "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(^|/)\\.\\.(/|$))[^\\\\]+$",
+                "x-source": "stage",
+                "description": "Path, relative and with forward slashes."
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0,
+                "x-source": "stage",
+                "description": "Bytes."
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$",
+                "x-source": "stage",
+                "description": "SHA-256 of the file's bytes."
+              }
+            },
+            "required": [
+              "path",
+              "size",
+              "sha256"
+            ]
+          },
+          "x-source": "stage",
+          "description": "Every input file with its fingerprint."
+        }
+      },
+      "required": [
+        "source",
+        "count",
+        "total_bytes",
+        "expect_files",
+        "manifest_sha256",
+        "files"
+      ]
+    },
+    "status": {
+      "enum": [
+        "success",
+        "failed",
+        "timeout",
+        "cancelled"
+      ],
+      "x-source": "record",
+      "description": "How the run ended. Decided by record from the jobs' results."
+    },
+    "exit_code": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "x-source": "analyze",
+      "description": "The command's exit code, or null if it never ran."
+    },
+    "timings": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-source": "record",
+      "description": "Durations in seconds; null for a job that did not run.",
+      "properties": {
+        "stage_seconds": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "x-source": "stage",
+          "description": "Stage job."
+        },
+        "analyze_seconds": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "x-source": "analyze",
+          "description": "Analyze job."
+        },
+        "command_seconds": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "x-source": "analyze",
+          "description": "The user's command alone."
+        },
+        "record_seconds": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "x-source": "record",
+          "description": "Record job, up to writing this file."
+        }
+      },
+      "required": [
+        "stage_seconds",
+        "analyze_seconds",
+        "command_seconds",
+        "record_seconds"
+      ]
+    },
+    "outputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-source": "record",
+      "description": "Where the results went.",
+      "properties": {
+        "files_written": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "x-source": "analyze",
+          "description": "Files the command wrote into {out}."
+        },
+        "results_dir": {
+          "type": "string",
+          "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(^|/)\\.\\.(/|$))[^\\\\]+$",
+          "x-source": "record",
+          "description": "The committed folder, e.g. results/quick/2026-11-25_<run id>."
+        },
+        "committed": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "x-source": "record",
+            "description": "One file.",
+            "properties": {
+              "path": {
+                "type": "string",
+                "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(^|/)\\.\\.(/|$))[^\\\\]+$",
+                "x-source": "record",
+                "description": "Path, relative and with forward slashes."
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0,
+                "x-source": "record",
+                "description": "Bytes."
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$",
+                "x-source": "record",
+                "description": "SHA-256 of the file's bytes."
+              }
+            },
+            "required": [
+              "path",
+              "size",
+              "sha256"
+            ]
+          },
+          "x-source": "record",
+          "description": "Files committed, relative to results_dir."
+        },
+        "committed_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "x-source": "record",
+          "description": "Their total size."
+        },
+        "published": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "x-source": "record",
+            "description": "One file.",
+            "properties": {
+              "path": {
+                "type": "string",
+                "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(^|/)\\.\\.(/|$))[^\\\\]+$",
+                "x-source": "record",
+                "description": "Path in the repo, relative to the project folder, with forward slashes."
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0,
+                "x-source": "record",
+                "description": "Bytes."
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$",
+                "x-source": "record",
+                "description": "SHA-256 of the file's bytes."
+              }
+            },
+            "required": [
+              "path",
+              "size",
+              "sha256"
+            ]
+          },
+          "x-source": "record",
+          "description": "Files written into the repo's publish folders (outputs.publish) by a successful run, relative to the project folder. Absent in records written before publish folders existed."
+        },
+        "archive": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "x-source": "record",
+          "description": "The archive artifact, or null.",
+          "properties": {
+            "name": {
+              "type": "string",
+              "x-source": "record",
+              "description": "Artifact name."
+            },
+            "size_bytes": {
+              "type": "integer",
+              "minimum": 0,
+              "x-source": "record",
+              "description": "Stored size."
+            },
+            "expires_at": {
+              "type": "string",
+              "format": "date-time",
+              "x-source": "record",
+              "description": "When GitHub deletes it."
+            },
+            "excluded": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "x-source": "record",
+              "description": "outputs.archive_exclude patterns applied."
+            },
+            "files": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "x-source": "record",
+                "description": "One file.",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(^|/)\\.\\.(/|$))[^\\\\]+$",
+                    "x-source": "record",
+                    "description": "Path, relative and with forward slashes."
+                  },
+                  "size": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "x-source": "record",
+                    "description": "Bytes."
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$",
+                    "x-source": "record",
+                    "description": "SHA-256 of the file's bytes."
+                  }
+                },
+                "required": [
+                  "path",
+                  "size",
+                  "sha256"
+                ]
+              },
+              "x-source": "record",
+              "description": "Every file in the archive, relative to its root, except this record itself."
+            }
+          },
+          "required": [
+            "name",
+            "size_bytes",
+            "expires_at",
+            "excluded",
+            "files"
+          ]
+        },
+        "release": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "x-source": "record",
+          "description": "The release for keep, or null.",
+          "properties": {
+            "tag": {
+              "type": "string",
+              "x-source": "record",
+              "description": "run-<run id>."
+            },
+            "url": {
+              "type": "string",
+              "format": "uri",
+              "x-source": "record",
+              "description": "Link to the release."
+            }
+          },
+          "required": [
+            "tag",
+            "url"
+          ]
+        }
+      },
+      "required": [
+        "files_written",
+        "results_dir",
+        "committed",
+        "committed_bytes",
+        "archive",
+        "release"
+      ]
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "x-source": "record",
+        "description": "One warning.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "x-source": "record",
+            "description": "Short machine-readable code."
+          },
+          "message": {
+            "type": "string",
+            "x-source": "record",
+            "description": "The warning, in plain words."
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "x-source": "record",
+      "description": "Warnings for the reader."
+    }
+  },
+  "required": [
+    "run_record",
+    "created_at",
+    "run",
+    "repo",
+    "oda",
+    "profile",
+    "dev",
+    "reproducibility",
+    "runner",
+    "packages",
+    "private_libraries",
+    "inputs",
+    "status",
+    "exit_code",
+    "timings",
+    "outputs",
+    "warnings"
+  ]
+}

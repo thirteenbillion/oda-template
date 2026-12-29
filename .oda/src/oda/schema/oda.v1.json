@@ -1,0 +1,317 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/thirteenbillion/oda/blob/main/schema/oda.v1.json",
+  "title": "oda.yml, format 1",
+  "description": "How ODA runs a project. Each property carries x-expected (what a value should be, in plain words) and x-example (a line of YAML), which the validator quotes in its errors.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "oda",
+    "name",
+    "run",
+    "data"
+  ],
+  "x-expected": "a set of fields, starting with oda: 1",
+  "x-example": "oda: 1",
+  "properties": {
+    "oda": {
+      "const": 1,
+      "description": "Format version.",
+      "x-expected": "1, the only format this version of ODA reads",
+      "x-example": "oda: 1"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+      "description": "A short label shown on runs.",
+      "x-expected": "a short label of letters, digits, dots, dashes or underscores, up to 64 characters, no spaces",
+      "x-example": "name: dopamine-sensitivity"
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command"
+      ],
+      "x-expected": "a section with at least a command",
+      "x-example": "run:\n  command: python run.py --data {data} --out {out}",
+      "properties": {
+        "command": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The command that runs the analysis. {data}, {out} and {config} are replaced with real paths.",
+          "x-expected": "one shell command, using {data}, {out} and {config} where your script takes those paths",
+          "x-example": "command: python analysis/run.py --data {data} --out {out} --config {config}"
+        },
+        "python": {
+          "type": "string",
+          "pattern": "^3\\.[0-9]{1,2}$",
+          "default": "3.11",
+          "x-expected": "a Python version in quotes, like \"3.11\"",
+          "x-example": "python: \"3.11\""
+        },
+        "install": {
+          "type": "string",
+          "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(^|/)\\.\\.(/|$))[^\\\\\\s]+$",
+          "description": "The dependency file. Default: uv.lock if present, else requirements.txt.",
+          "x-expected": "the path of your dependency file: uv.lock, requirements.txt or pyproject.toml",
+          "x-example": "install: uv.lock"
+        },
+        "timeout_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 360,
+          "default": 350,
+          "x-expected": "a whole number of minutes from 1 to 360 (GitHub's 6-hour job limit); ODA stops the command at 350 at most, to leave time to save the outputs, and 350 is the default",
+          "x-example": "timeout_minutes: 60"
+        },
+        "setup": {
+          "type": "string",
+          "default": "",
+          "x-expected": "extra shell commands to run before your command, or nothing",
+          "x-example": "setup: Rscript -e 'install.packages(\"jsonlite\")'"
+        },
+        "private_libraries": {
+          "type": "array",
+          "uniqueItems": true,
+          "default": [],
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$",
+            "x-expected": "a repository written owner/repo, with no https:// and no .git",
+            "x-example": "- you/yourlib"
+          },
+          "x-expected": "a list of your own private library repositories, each written owner/repo",
+          "x-example": "private_libraries: [\"you/yourlib\"]"
+        },
+        "code_repos": {
+          "type": "array",
+          "uniqueItems": true,
+          "default": [],
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+(@[0-9a-f]{40})?$",
+            "x-expected": "a repository of yours written owner/repo (its latest commit each run), or owner/repo@ followed by a full 40-character commit (always that version)",
+            "x-example": "- you/analysis-scripts"
+          },
+          "description": "Your own repos of code that is not an installable package. Each is fetched read-only and appears at {code}/<repo>/, importable.",
+          "x-expected": "a list of your own repos, each owner/repo or owner/repo@<full commit>",
+          "x-example": "code_repos: [\"you/analysis-scripts\"]"
+        }
+      }
+    },
+    "lock": {
+      "enum": [
+        "manual",
+        "auto"
+      ],
+      "default": "manual",
+      "x-expected": "manual (you run oda lock) or auto (ODA updates the lockfile for you)",
+      "x-example": "lock: manual"
+    },
+    "profiles": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$"
+      },
+      "x-expected": "one or more named profiles; names in lower case, digits, - or _, up to 32 characters. The first is the default",
+      "x-example": "profiles:\n  quick:\n    config: configs/quick.yml",
+      "additionalProperties": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "additionalProperties": false,
+        "x-expected": "a profile, optionally pointing at a config file and with its own command",
+        "x-example": "quick:\n  config: configs/quick.yml",
+        "properties": {
+          "config": {
+            "type": "string",
+            "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(^|/)\\.\\.(/|$))[^\\\\\\s]+$",
+            "x-expected": "a path inside your repo, with forward slashes, like configs/quick.yml",
+            "x-example": "config: configs/quick.yml"
+          },
+          "command": {
+            "type": "string",
+            "minLength": 1,
+            "description": "This profile's own command, used instead of run.command. The same placeholders.",
+            "x-expected": "one shell command for this profile, using {data}, {out}, {config} and {code} as run.command does",
+            "x-example": "command: python pipeline/sweep.py --data {data} --out {out} --config {config}"
+          }
+        }
+      }
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source"
+      ],
+      "x-expected": "a section saying where the data comes from",
+      "x-example": "data:\n  source: drive",
+      "properties": {
+        "source": {
+          "enum": [
+            "drive",
+            "rclone",
+            "repo",
+            "none"
+          ],
+          "x-expected": "drive (Google Drive), rclone (another storage service, such as OneDrive, Dropbox, Box or S3, through an rclone remote), repo (small data committed to this repo) or none",
+          "x-example": "source: drive"
+        },
+        "include": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(^|/)\\.\\.(/|$))[^\\\\\\s]+$",
+            "x-expected": "a file pattern relative to the folder, with forward slashes, like \"figures/*.png\"",
+            "x-example": "- \"figures/*.png\""
+          },
+          "default": [
+            "**"
+          ],
+          "x-expected": "a list of file patterns to fetch, like \"**/*.csv\"",
+          "x-example": "include: [\"**/*.csv\"]",
+          "description": "Which files to stage. Required when source is repo, so a repo is never staged whole; defaults to everything for drive."
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(^|/)\\.\\.(/|$))[^\\\\\\s]+$",
+            "x-expected": "a file pattern relative to the folder, with forward slashes, like \"figures/*.png\"",
+            "x-example": "- \"figures/*.png\""
+          },
+          "default": [],
+          "x-expected": "a list of file patterns to leave out",
+          "x-example": "exclude: [\"experiments_runs/**\"]"
+        },
+        "expect_files": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "x-expected": "a whole number of files, 0 or more",
+            "x-example": "- 50"
+          },
+          "x-expected": "two whole numbers [min, max]: the run fails if the number of files fetched is outside them",
+          "x-example": "expect_files: [50, 5000]"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "repo"
+              }
+            },
+            "required": [
+              "source"
+            ]
+          },
+          "then": {
+            "required": [
+              "include"
+            ]
+          }
+        }
+      ]
+    },
+    "outputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "default": {},
+      "x-expected": "a section saying which results to keep",
+      "x-example": "outputs:\n  commit: [\"summary/**\"]",
+      "properties": {
+        "commit": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(^|/)\\.\\.(/|$))[^\\\\\\s]+$",
+            "x-expected": "a file pattern relative to the folder, with forward slashes, like \"figures/*.png\"",
+            "x-example": "- \"figures/*.png\""
+          },
+          "default": [],
+          "x-expected": "a list of file patterns, relative to your {out} folder, to save into the repo",
+          "x-example": "commit: [\"summary/**\", \"figures/*.png\"]"
+        },
+        "commit_max_mb": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 25,
+          "x-expected": "the most a run may commit in total, in MB, more than 0",
+          "x-example": "commit_max_mb: 25"
+        },
+        "commit_max_file_mb": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "default": 50,
+          "x-expected": "the largest single file a run may commit, in MB, more than 0 and at most 100 (GitHub refuses files over 100 MB)",
+          "x-example": "commit_max_file_mb: 50"
+        },
+        "archive_exclude": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(^|/)\\.\\.(/|$))[^\\\\\\s]+$",
+            "x-expected": "a file pattern relative to the folder, with forward slashes, like \"figures/*.png\"",
+            "x-example": "- \"figures/*.png\""
+          },
+          "default": [],
+          "x-expected": "a list of file patterns to leave out of the archive",
+          "x-example": "archive_exclude: [\"**/*.npz\"]"
+        },
+        "retention_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 90,
+          "default": 90,
+          "x-expected": "a whole number of days from 1 to 90 (GitHub keeps artifacts at most 90 days)",
+          "x-example": "retention_days: 90"
+        },
+        "keep": {
+          "type": "boolean",
+          "default": false,
+          "x-expected": "true or false",
+          "x-example": "keep: false"
+        },
+        "publish": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(^|/)\\.\\.?(/|$))(?!.*/$)[^\\\\\\s]+$",
+            "x-expected": "a folder in your repo, with forward slashes and no slash at the end, like data or explorer/decisions",
+            "x-example": "- data"
+          },
+          "uniqueItems": true,
+          "default": [],
+          "x-expected": "a list of folders in your repo that a successful run may update with what your command writes to {out}/<folder>/; not .github, .oda, results or analyses",
+          "x-example": "publish: [data]"
+        }
+      }
+    },
+    "schedule": {
+      "type": "string",
+      "x-expected": "daily, weekly, or a cron expression of five fields in quotes, like \"17 6 * * 1\"",
+      "x-example": "schedule: weekly"
+    },
+    "dev": {
+      "type": "boolean",
+      "default": false,
+      "x-expected": "true or false",
+      "x-example": "dev: false"
+    }
+  }
+}

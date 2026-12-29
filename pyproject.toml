@@ -1,0 +1,9 @@
+[project]
+name = "oda-toy"
+version = "0.1.0"
+description = "ODA's toy project: a synthetic calibration curve"
+requires-python = ">=3.11"
+dependencies = ["numpy", "matplotlib", "pyyaml"]
+
+[tool.uv]
+package = false

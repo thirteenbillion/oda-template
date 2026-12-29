@@ -1,0 +1,7 @@
+# The full analysis: more replicates and a proper bootstrap.
+profile: full
+seed: 0
+doses_nM: [50, 100, 250, 500, 1000, 2500, 5000]
+replicates: 10
+noise_na: 0.8
+bootstrap: 2000

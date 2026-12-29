@@ -1,0 +1,7 @@
+# A quick check that everything works: few points, few bootstrap resamples.
+profile: quick
+seed: 0
+doses_nM: [100, 250, 500, 1000, 5000]
+replicates: 3
+noise_na: 0.8
+bootstrap: 50

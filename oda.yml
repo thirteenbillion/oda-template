@@ -1,0 +1,33 @@
+# Written by oda init from ODA's toy project: a synthetic calibration curve,
+# fitted and plotted. Replace the command and outputs with your own analysis.
+# Claude can draft them with you.
+oda: 1
+name: oda-toy
+
+run:
+  command: python run.py --out {out} --config {config}
+  python: "3.11"
+  install: uv.lock
+  # timeout_minutes: a run stops after 350 minutes unless you set fewer here
+
+# auto: after a run, ODA updates uv.lock for you when pyproject.toml has
+# changed, so editing on GitHub's website is enough.
+lock: auto
+
+profiles:
+  quick:
+    config: configs/quick.yml
+  full:
+    config: configs/full.yml
+
+data:
+  source: drive
+  # Every file in your Drive folder. Narrow this to what your analysis reads.
+  include: ["**"]
+  # The run stops if it fetches fewer or more files than this. Set it to what
+  # you expect, so a filter that matches too much is caught before the run.
+  expect_files: [1, 20000]
+
+outputs:
+  commit: ["summary/**", "figures/*.png", "report.md"]
+  archive_exclude: ["**/*.npz"]

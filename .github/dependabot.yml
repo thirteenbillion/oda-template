@@ -1,0 +1,8 @@
+# Checks your locked packages for updates and opens a pull request when one is available.
+# Written by oda init; yours to edit.
+version: 2
+updates:
+  - package-ecosystem: "uv"
+    directory: "/"
+    schedule:
+      interval: "weekly"
