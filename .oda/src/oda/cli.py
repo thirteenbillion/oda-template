@@ -331,10 +331,15 @@ def main(argv=None) -> int:
         # .github/workflows/schedule-<name>.yml there unless --repo asks for a link.
         from . import schedule, tools
         rest = args[1:]
-        if "--repo" not in rest and "--write" not in rest and not any(x in ("-h", "--help") for x in rest):
+        bare = "--write" in rest and (rest.index("--write") == len(rest) - 1
+                                      or rest[rest.index("--write") + 1].startswith("-"))
+        if ("--repo" not in rest and "--write" not in rest or bare) and not any(x in ("-h", "--help") for x in rest):
             top = tools.git("rev-parse", "--show-toplevel", check=False)
             if top.returncode == 0:
-                rest += ["--write", top.stdout.strip()]
+                if bare:
+                    rest.insert(rest.index("--write") + 1, top.stdout.strip())
+                else:
+                    rest += ["--write", top.stdout.strip()]
         return schedule.main(rest)
     ap = argparse.ArgumentParser(prog="oda", description="Unattended data analysis on GitHub Actions.")
     ap.add_argument("--version", action="version", version=f"oda {__version__}")

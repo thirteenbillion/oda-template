@@ -11,6 +11,12 @@ How the script gets committed depends on what this conversation can do:
 
 - **Claude Code on their computer:** commit and push it yourself (`git add`, `git commit`, `git
   push`), with a message saying what the analysis is.
+- **Claude Code on the web:** the same, to the session's own branch (a `claude/` branch). The push
+  starts the run there, and when it ends ODA copies the analysis folder and that run's results onto
+  the default branch by itself, so a later chat or schedule finds them; nothing needs merging. Read
+  the results from your branch (`git pull`). If the run summary warns that the default branch
+  refused the copy (a protected branch), tell them the results are on your branch and that merging
+  it keeps them.
 - **A claude.ai chat with a GitHub connector that can write files** (look at your tools: one that
   creates or updates a file in a repository): commit `analyses/<name>/run.py` yourself, to the
   default branch, with a clear message. That commit starts the run; no tap is needed. Say what you
@@ -24,7 +30,10 @@ How the script gets committed depends on what this conversation can do:
   access: turn the GitHub connector on in this chat, or attach `oda.yml` and a sample of the data.
 
 Whatever the route, read the project before writing an analysis (`oda.yml`, the run script or
-earlier results, a sample of the data) and check the request fits what is there. If they ask for
+earlier results, a sample of the data) and check the request fits what is there. Check that the
+packages the script imports are in the project's environment (the file `run.install` names, such
+as `uv.lock` or `requirements.txt`): a figure needs matplotlib. If one is missing, say so before
+committing, and offer to add it there; a run without it fails at the import. If they ask for
 something over time and the data has no time, say what the data does have and ask; never plot
 against row order as if it were time.
 

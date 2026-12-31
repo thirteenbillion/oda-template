@@ -63,7 +63,7 @@ def find_uv() -> str:
         if found:
             return found
     raise ToolError("uv was not found. Expected: uv, which installs with the oda client. "
-                    "Example: pip install --upgrade oda, or see https://docs.astral.sh/uv/.")
+                    "Example: uv tool upgrade odaflow (or pip install --upgrade odaflow), or see https://docs.astral.sh/uv/.")
 
 
 def run(cmd: list, *, stdin: str | None = None, cwd=None, check: bool = True):

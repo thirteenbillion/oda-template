@@ -12,7 +12,19 @@ name, choose **Private**, and create it. Everything below happens in your new re
 ## 2. Connect your Drive data
 
 You need a Google service account key file, and the service account's email shared on your Drive
-folder as **Viewer** (the ODA guide's "Prerequisites" steps make both). Then, in your repository:
+folder as **Viewer**. To make them, once (if your data is sensitive, ask your IT first which
+Google account should own this):
+
+1. At console.cloud.google.com, create a project (any name).
+2. **APIs & Services** > **Library** > **Google Drive API** > **Enable**. Without this step the
+   service account cannot read Drive.
+3. **IAM & Admin** > **Service accounts** > **Create service account**: any name, no roles, Done.
+   Its email ends in `iam.gserviceaccount.com`.
+4. Open it > **Keys** > **Add key** > **Create new key** > **JSON**. A small `.json` file
+   downloads; keep it private. Make a new key for each project, so each can be revoked alone.
+5. In Drive, share your data folder with that email as **Viewer**.
+
+Then, in your repository:
 **Settings** > **Secrets and variables** > **Actions** > **New repository secret**:
 
 - `DATA_SA_KEY`: open the key file in a text editor and paste all of it.

@@ -156,7 +156,8 @@ def main(argv=None) -> int:
     ap.add_argument("--cron", required=True, help='five fields, in UTC, e.g. "17 6 1 * *"')
     ap.add_argument("--analysis", help="a folder under analyses/ to run")
     ap.add_argument("--profile", help="a profile in oda.yml to run")
-    ap.add_argument("--write", help="write the file here instead of printing a link (a repo's root folder)")
+    ap.add_argument("--write", nargs="?", const=".",
+                    help="write the file into this repo's root folder (default: the current folder) instead of printing a link")
     a = ap.parse_args(argv)
     try:
         text = workflow(a.name, a.cron, analysis=a.analysis, profile=a.profile)

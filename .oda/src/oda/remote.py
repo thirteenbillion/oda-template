@@ -37,6 +37,24 @@ def _runs(repo: str, limit=20) -> list:
     return json.loads(r.stdout) if r.stdout.strip() else []
 
 
+def _is_oda(name: str) -> bool:
+    """The Run button (ODA), saved analyses (ODA analyses) and schedules (Schedule: <name>)."""
+    return name in ("ODA", "ODA analyses") or name.startswith("Schedule: ")
+
+
+def _all_runs(repo: str, limit=10) -> list:
+    """Recent runs of every ODA workflow, newest first."""
+    r = tools.gh("run", "list", "--repo", repo, "--limit", str(limit * 3), "--json",
+                 "databaseId,status,conclusion,createdAt,url,displayTitle,event,headBranch,workflowName",
+                 check=False)
+    if r.returncode != 0:
+        if _not_registered(r.stderr + r.stdout):
+            return []
+        raise ToolError(f"gh run list failed: {(r.stderr or r.stdout).strip()}")
+    runs = json.loads(r.stdout) if r.stdout.strip() else []
+    return [x for x in runs if _is_oda(x.get("workflowName", ""))][:limit]
+
+
 def dispatch(repo: str, *, profile="", keep=False, dev=False, dry_run=False, ref=None, poll_s=2.0, tries=20,
              fetch="") -> dict:
     """Start the ODA workflow; return the new run's id and link."""
@@ -102,12 +120,12 @@ def describe(rec: dict) -> str:
 
 def status(repo: str, run_id=None) -> int:
     if run_id is None:
-        runs = _runs(repo, limit=10)
+        runs = _all_runs(repo, limit=10)
         if not runs:
             say(f"No ODA runs in {repo} yet. Start one with  oda run")
         for r in runs:
             state = r["conclusion"] or r["status"]
-            say(f"{r['databaseId']}  {state:<11} {r['createdAt']}  {r['displayTitle']}")
+            say(f"{r['databaseId']}  {state:<11} {r['createdAt']}  {r['workflowName']}: {r['displayTitle']}")
         return 0
     v = view(repo, run_id)
     say(f"Run {run_id}: {v['conclusion'] or v['status']}  {v['url']}")

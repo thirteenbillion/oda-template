@@ -31,9 +31,11 @@ ODA reads Drive data as a **service account**: a robot Google identity that can 
 folders shared with it. It has no access to anything else. **Give all six steps, in order:**
 skipping step 3 is the commonest mistake, and the first dry run then fails at staging.
 
-1. **Use a personal Google account** (gmail), not a university one: university accounts usually
-   cannot create Cloud projects. The service account can still read university Drive folders
-   once they are shared with it.
+1. **Pick the Google account that owns it.** If the data is sensitive or the institution has rules
+   for cloud services, ask its IT first: many offer Google Cloud projects under the institution's
+   account. Otherwise, university accounts often cannot create Cloud projects, and a personal
+   Google account works for data that is not sensitive; its service account can still read
+   university Drive folders once they are shared with it.
 2. Go to <https://console.cloud.google.com> and create a project (any name, for example `oda`).
 3. **Turn on the Drive API** for the project: in the search bar, open **APIs & Services** >
    **Library**, find **Google Drive API**, press **Enable**. Without this, the service account
@@ -49,7 +51,9 @@ skipping step 3 is the commonest mistake, and the first dry run then fails at st
 ## Once per project, first in Drive
 
 Share the data folder with the service account's email as **Viewer** (Share > add the email >
-Viewer > Send; ignore the warning that it is outside the organisation). Copy the folder's link.
+Viewer > Send). With a personal account's service account, Drive warns that the email is outside
+the organisation: that is expected, and the point at which an institution's own rules apply. Copy
+the folder's link.
 
 If the analysis needs no data, skip Drive entirely: the project starts with `data.source: none`.
 
@@ -232,6 +236,6 @@ For people without Claude Code. You cannot click for them; give them the steps o
 4. **Run workflow** again without dry run: the example analysis commits a figure and a
    `run_record.json` under `results/quick/...`. Setup is done.
 
-Web-only repos keep `lock: auto` (ODA updates `uv.lock` for them) and cannot use `schedule`:
-a schedule must be written into the workflow file, which needs `oda init` on a computer.
-Private libraries also need route 1.
+Web-only repos keep `lock: auto` (ODA updates `uv.lock` for them). They cannot use `oda.yml`'s
+`schedule` field, which `oda init` writes into the workflow file on a computer, but a chat can add
+a schedule file for them (`scripts/make_schedule.py`, see bridge.md). Private libraries need route 1.

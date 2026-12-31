@@ -35,8 +35,9 @@ single-core and time-limited and fails slowly and confusingly. A quick look at d
   read results from the repo, and commit changes to `oda.yml`.
 - **Claude Code on the web, in a session with the project repo attached** (a cloud container with
   a clone and GitHub access through Claude's GitHub app): you can commit `analyses/<name>/run.py`
-  with git, wait for the run with your GitHub tools, pull, and attach the committed figure files
-  themselves, and fetch files from their data folder (`scripts/fetch_files.py`). Setup still needs their own computer (their key file, `oda init`).
+  with git to the session's branch (ODA copies the analysis and its results onto the default
+  branch when the run ends), wait for the run with your GitHub tools, pull, and attach the
+  committed figure files themselves, and fetch files from their data folder (`scripts/fetch_files.py`). Setup still needs their own computer (their key file, `oda init`).
 - **A claude.ai chat, or any other cloud session** (no access to their computer): you cannot use
   their GitHub login or their key file, and must never ask for a token. You can draft files,
   read results they attach or that a connector shows you, walk them through the web-only
